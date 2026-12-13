@@ -1,0 +1,19 @@
+name: build-exe
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Download OpenVPN installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force payload | Out-Null
+          Invoke-WebRequest "https://swupdate.openvpn.org/community/releases/OpenVPN-2.6.22-I001-amd64.msi" -OutFile payload/openvpn.msi
+          (Get-FileHash payload/openvpn.msi -Algorithm SHA256).Hash
+      - run: python -m pip install -r requirements.txt
+      - run: python -m PyInstaller --noconfirm --onefile --windowed --uac-admin --name ShowVPN --icon icon.ico --add-data "payload/openvpn.msi;payload" app.py
+      - uses: actions/upload-artifact@v4
+        with: { name: ShowVPN, path: dist/ShowVPN.exe }
